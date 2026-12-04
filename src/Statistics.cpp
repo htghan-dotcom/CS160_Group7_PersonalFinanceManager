@@ -13,9 +13,11 @@ long long totalIncomeRange(
         return -1;
     }
 
+    std::string normalizedStart = dateStart;
+    std::string normalizedEnd = dateEnd;
     date start{}, end{};
-    if(!parsingDate(dateStart, start) ||
-        !parsingDate(dateEnd, end) || !dateValid(start) || !dateValid(end)){
+    if(!parsingDate(normalizedStart, start) ||
+        !parsingDate(normalizedEnd, end) || !dateValid(start) || !dateValid(end)){
         std::cout << "Invalid start or end date.\n";
         return -1;
     }
@@ -34,8 +36,9 @@ long long totalIncomeRange(
             continue;
         }
 
+        std::string normalizedDate = data.date;
         date d{};
-        if(!parsingDate(data.date, d) || !dateValid(d)){
+        if(!parsingDate(normalizedDate, d) || !dateValid(d)){
             std::cout << "Invalid income transaction date.\n";
             return -1;
         }
@@ -91,9 +94,11 @@ long long totalExpenseRange(
         return -1;
     }
 
+    std::string normalizedStart = dateStart;
+    std::string normalizedEnd = dateEnd;
     date start{}, end{};
-    if(!parsingDate(dateStart, start) ||
-        !parsingDate(dateEnd, end) || !dateValid(start) || !dateValid(end)){
+    if(!parsingDate(normalizedStart, start) ||
+        !parsingDate(normalizedEnd, end) || !dateValid(start) || !dateValid(end)){
         std::cout << "Invalid start or end date.\n";
         return -1;
     }
@@ -112,8 +117,9 @@ long long totalExpenseRange(
             continue;
         }
 
+        std::string normalizedDate = data.date;
         date d{};
-        if(!parsingDate(data.date, d) || !dateValid(d)){
+        if(!parsingDate(normalizedDate, d) || !dateValid(d)){
             std::cout << "Invalid expense transaction date.\n";
             return -1;
         }
