@@ -15,13 +15,16 @@ bool recurringTransactionDue(
     const RecurringTransaction& recurring,
     const std::string& currentDate, std::string& transactionDate
 ) {
+    std::string normalizedCurrentDate = currentDate;
+    std::string normalizedStartDate = recurring.startDate;
+    std::string normalizedEndDate = recurring.endDate;
     date today{}, start{}, end{};
-    if(!parsingDate(currentDate, today) || !dateValid(today) || today.year < 1 ||
-        !parsingDate(recurring.startDate, start) || !dateValid(start) || start.year < 1){
+    if(!parsingDate(normalizedCurrentDate, today) || !dateValid(today) || today.year < 1 ||
+        !parsingDate(normalizedStartDate, start) || !dateValid(start) || start.year < 1){
         return false;
     }
     if(!recurring.endDate.empty() &&
-        (!parsingDate(recurring.endDate, end) || !dateValid(end) || cmpDate(start, end) > 0)){
+        (!parsingDate(normalizedEndDate, end) || !dateValid(end) || cmpDate(start, end) > 0)){
         return false;
     }
     int year = start.year;
@@ -60,9 +63,10 @@ int processRecurringTransactions(
     ExpenseTransaction*& expenseList, int& expenseCount, int& expenseCapacity,
     Wallet* wallets, int walletCount
 ) {
+    std::string normalizedCurrentDate = currentDate;
     date today{};
     if((list == nullptr && count != 0) ||
-        !parsingDate(currentDate, today) || !dateValid(today) || today.year < 1){
+        !parsingDate(normalizedCurrentDate, today) || !dateValid(today) || today.year < 1){
         return -1;
     }
 
