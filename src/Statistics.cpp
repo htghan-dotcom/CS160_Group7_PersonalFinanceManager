@@ -2,6 +2,7 @@
 #include "ConsoleUtils.h"
 #include <iostream>
 #include <iomanip>
+
 long long totalIncomeRange(
     const IncomeTransaction* incomeList,
     int incomeCount,
@@ -11,18 +12,18 @@ long long totalIncomeRange(
     int sourceId
 ) {
     if(incomeList == nullptr && incomeCount != 0){
-        std::cout << "Invalid income list.\n";
+        std::cout << ConsoleUtils::RED << "[!] Invalid income list.\n" << ConsoleUtils::RESET;
         return -1;
     }
 
     date start{}, end{};
     if(!parsingDate(dateStart, start) ||
         !parsingDate(dateEnd, end) || !dateValid(start) || !dateValid(end)){
-        std::cout << "Invalid start or end date.\n";
+        std::cout << ConsoleUtils::RED << "[!] Invalid start or end date.\n" << ConsoleUtils::RESET;
         return -1;
     }
     if(cmpDate(start, end) > 0){
-        std::cout << "Invalid date range.\n";
+        std::cout << ConsoleUtils::RED << "[!] Invalid date range.\n" << ConsoleUtils::RESET;
         return -1;
     }
 
@@ -38,7 +39,7 @@ long long totalIncomeRange(
 
         date d{};
         if(!parsingDate(data.date, d) || !dateValid(d)){
-            std::cout << "Invalid income transaction date.\n";
+            std::cout << ConsoleUtils::RED << "[!] Invalid income transaction date.\n" << ConsoleUtils::RESET;
             return -1;
         }
 
@@ -60,7 +61,7 @@ void annualIncomeBreakdown(
     using namespace ConsoleUtils;
     if(year < 1 || year > 9999 || sourceCount < 0 || 
         (incomeList == nullptr && incomeCount != 0) || (incomeSources == nullptr && sourceCount != 0)){
-        std::cout << RED << "Invalid annual income breakdown input.\n" << RESET;
+        std::cout << RED << "[!] Invalid annual income breakdown input.\n" << RESET;
         return;
     }
 
@@ -74,7 +75,7 @@ void annualIncomeBreakdown(
     }
     std::cout << "\n" << BOLD << CYAN << "INCOME BREAKDOWN - YEAR " << year << RESET
               << " (Total: " << GREEN << formatMoney(grandTotal) << RESET << ")\n";
-    std::cout << DIM << "──────────────────────────────────────────────────────────────────────────\n" << RESET;
+    std::cout << DIM << "────────────────────────────────────────────────────────────────────────────────\n" << RESET;
 
     for (int i = 0; i < sourceCount; i++) {
         long long total = totalIncomeRange(
@@ -84,13 +85,14 @@ void annualIncomeBreakdown(
         if (total == -1) return;
 
         double pct = (grandTotal > 0) ? (static_cast<double>(total) / grandTotal) * 100.0 : 0.0;
-        std::cout << fitText(incomeSources[i].sourceName, 22) << DIM << " │ " << RESET;
-        printBar(total, grandTotal, 20, GREEN);
+        std::cout << fitText(incomeSources[i].sourceName, 24) << DIM << " │ " << RESET;
+        printBar(total, grandTotal, 22, GREEN);
         std::cout << " " << std::right << std::setw(5) << std::fixed << std::setprecision(1) << pct << "%"
-                  << DIM << " │ " << RESET << GREEN << fitText(formatMoney(total), 18, true) << RESET << '\n';
+                  << DIM << " │ " << RESET << GREEN << fitText(formatMoney(total), 21, true) << RESET << '\n';
     }
-    std::cout << DIM << "──────────────────────────────────────────────────────────────────────────\n" << RESET;
+    std::cout << DIM << "────────────────────────────────────────────────────────────────────────────────\n" << RESET;
 }
+
 long long totalExpenseRange(
     const ExpenseTransaction* expenseList,
     int expenseCount,
@@ -100,18 +102,18 @@ long long totalExpenseRange(
     int categoryId
 ) {
     if(expenseList == nullptr && expenseCount != 0){
-        std::cout << "Invalid expense list.\n";
+        std::cout << ConsoleUtils::RED << "[!] Invalid expense list.\n" << ConsoleUtils::RESET;
         return -1;
     }
 
     date start{}, end{};
     if(!parsingDate(dateStart, start) ||
         !parsingDate(dateEnd, end) || !dateValid(start) || !dateValid(end)){
-        std::cout << "Invalid start or end date.\n";
+        std::cout << ConsoleUtils::RED << "[!] Invalid start or end date.\n" << ConsoleUtils::RESET;
         return -1;
     }
     if(cmpDate(start, end) > 0){
-        std::cout << "Invalid date range.\n";
+        std::cout << ConsoleUtils::RED << "[!] Invalid date range.\n" << ConsoleUtils::RESET;
         return -1;
     }
 
@@ -127,7 +129,7 @@ long long totalExpenseRange(
 
         date d{};
         if(!parsingDate(data.date, d) || !dateValid(d)){
-            std::cout << "Invalid expense transaction date.\n";
+            std::cout << ConsoleUtils::RED << "[!] Invalid expense transaction date.\n" << ConsoleUtils::RESET;
             return -1;
         }
 
@@ -139,7 +141,6 @@ long long totalExpenseRange(
     return total;
 }
 
-
 void annualExpenseBreakdown(
     const ExpenseTransaction* expenseList,
     int expenseCount,
@@ -150,7 +151,7 @@ void annualExpenseBreakdown(
     using namespace ConsoleUtils;
     if (year < 1 || year > 9999 || categoryCount < 0 ||
         (expenseList == nullptr && expenseCount != 0) || (expenseCategories == nullptr && categoryCount != 0)) {
-        std::cout << RED << "Invalid annual expense breakdown input.\n" << RESET;
+        std::cout << RED << "[!] Invalid annual expense breakdown input.\n" << RESET;
         return;
     }
 
@@ -164,7 +165,7 @@ void annualExpenseBreakdown(
 
     std::cout << "\n" << BOLD << CYAN << "EXPENSE BREAKDOWN - YEAR " << year << RESET
               << " (Total: " << RED << formatMoney(grandTotal) << RESET << ")\n";
-    std::cout << DIM << "──────────────────────────────────────────────────────────────────────────\n" << RESET;
+    std::cout << DIM << "────────────────────────────────────────────────────────────────────────────────\n" << RESET;
 
     for (int i = 0; i < categoryCount; i++) {
         long long total = totalExpenseRange(
@@ -174,12 +175,12 @@ void annualExpenseBreakdown(
         if (total == -1) return;
 
         double pct = (grandTotal > 0) ? (static_cast<double>(total) / grandTotal) * 100.0 : 0.0;
-        std::cout << fitText(expenseCategories[i].categoryName, 22) << DIM << " │ " << RESET;
-        printBar(total, grandTotal, 20, RED);
+        std::cout << fitText(expenseCategories[i].categoryName, 24) << DIM << " │ " << RESET;
+        printBar(total, grandTotal, 22, RED);
         std::cout << " " << std::right << std::setw(5) << std::fixed << std::setprecision(1) << pct << "%"
-                  << DIM << " │ " << RESET << RED << fitText(formatMoney(total), 18, true) << RESET << '\n';
+                  << DIM << " │ " << RESET << RED << fitText(formatMoney(total), 21, true) << RESET << '\n';
     }
-    std::cout << DIM << "──────────────────────────────────────────────────────────────────────────\n" << RESET;
+    std::cout << DIM << "────────────────────────────────────────────────────────────────────────────────\n" << RESET;
 }
 
 void timeOverview(
@@ -206,15 +207,14 @@ void timeOverview(
     }
     long long net = income - expense;
 
-    std::cout << "\n" << CYAN << "╭────────────────────────────────────────────────╮\n"
-              << "│ " << BOLD << fitText("Period: " + dateStart + " - " + dateEnd, 46) << RESET << CYAN << " │\n"
-              << "├────────────────────────────────────────────────┤\n"
-              << "│ " << RESET << "Total Income  : " << GREEN << fitText(formatMoney(income), 30, true) << RESET << CYAN << " │\n"
-              << "│ " << RESET << "Total Expense : " << RED   << fitText(formatMoney(expense), 30, true) << RESET << CYAN << " │\n"
-              << "│ " << RESET << "Net Balance   : " << (net >= 0 ? GREEN : RED) << BOLD << fitText(formatMoney(net), 30, true) << RESET << CYAN << " │\n"
-              << "╰────────────────────────────────────────────────╯\n" << RESET;
+    std::cout << "\n" << CYAN << "╭──────────────────────────────────────────────────────────────────────────────╮\n"
+              << "│ " << BOLD << fitText("  PERIOD SUMMARY: " + dateStart + "  ->  " + dateEnd, 76) << RESET << CYAN << " │\n"
+              << "├──────────────────────────────────────────────────────────────────────────────┤\n"
+              << "│   " << RESET << "Total Income  : " << GREEN << fitText(formatMoney(income), 56, true) << RESET << CYAN << "   │\n"
+              << "│   " << RESET << "Total Expense : " << RED   << fitText(formatMoney(expense), 56, true) << RESET << CYAN << "   │\n"
+              << "│   " << RESET << "Net Balance   : " << (net >= 0 ? GREEN : RED) << BOLD << fitText(formatMoney(net), 56, true) << RESET << CYAN << "   │\n"
+              << "╰──────────────────────────────────────────────────────────────────────────────╯\n" << RESET;
 }
-
 
 void annualOverview(
     const IncomeTransaction* incomeList,
@@ -224,12 +224,12 @@ void annualOverview(
     int year
 ) {
     if(year < 1 || year > 9999){
-        std::cout << "Invalid year.\n";
+        std::cout << ConsoleUtils::RED << "[!] Invalid year.\n" << ConsoleUtils::RESET;
         return;
     }
     std::string yearText = std::to_string(year);
     yearText = std::string(4 - yearText.size(), '0') + yearText;
-    std::cout << "Annual overview for " << year << ":\n";
+    std::cout << "\n" << ConsoleUtils::BOLD << ConsoleUtils::CYAN << "ANNUAL OVERVIEW - YEAR " << year << ConsoleUtils::RESET;
     timeOverview(incomeList, incomeCount, expenseList, expenseCount,
                  "01/01/" + yearText, "31/12/" + yearText);
 }
@@ -244,10 +244,11 @@ void walletOverview(
     const std::string& dateEnd
 ) {
     if(wallet.id <= 0){
-        std::cout << "Invalid wallet ID.\n";
+        std::cout << ConsoleUtils::RED << "[!] Invalid wallet ID.\n" << ConsoleUtils::RESET;
         return;
     }
-    std::cout << "Wallet: " << wallet.name << " (ID: " << wallet.id << ")\n";
+    std::cout << "\n" << ConsoleUtils::BOLD << ConsoleUtils::CYAN
+              << "WALLET OVERVIEW: " << wallet.name << " (ID: " << wallet.id << ")" << ConsoleUtils::RESET;
     timeOverview(incomeList, incomeCount, expenseList, expenseCount,
                  dateStart, dateEnd, wallet.id);
 }

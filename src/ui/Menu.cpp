@@ -60,6 +60,13 @@ namespace {
         return false;
     }
 
+    void printSectionBanner(const std::string& title, const char* titleColor) {
+        using namespace ConsoleUtils;
+        std::cout << CYAN << "╭──────────────────────────────────────────────────────────────────────────────╮\n"
+                  << "│ " << BOLD << titleColor << fitText(title, 76) << RESET << CYAN << " │\n"
+                  << "╰──────────────────────────────────────────────────────────────────────────────╯\n" << RESET;
+    }
+
     long long readNumber(const std::string& prompt, long long minimum, long long maximum) {
         long long value;
         while (true) {
@@ -76,7 +83,7 @@ namespace {
                 std::cin.clear();
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             }
-            std::cout << ConsoleUtils::RED << "Invalid number. Please try again.\n" << ConsoleUtils::RESET;
+            std::cout << ConsoleUtils::RED << "[!] Invalid number. Please try again.\n" << ConsoleUtils::RESET;
         }
     }
 
@@ -119,7 +126,7 @@ namespace {
             if (parsingDate(text, d) && dateValid(d) && d.year >= 1) {
                 return text;
             }
-            std::cout << ConsoleUtils::RED << "Invalid date. Use DD/MM/YYYY.\n" << ConsoleUtils::RESET;
+            std::cout << ConsoleUtils::RED << "[!] Invalid date. Use DD/MM/YYYY.\n" << ConsoleUtils::RESET;
         }
     }
 
@@ -133,13 +140,17 @@ namespace {
         return maxId + 1;
     }
 
-    int selectWallet(Wallet* wallets, int count, std::string& statusBanner) {
+    int selectWallet(Wallet* wallets, int count, std::string& statusBanner, const std::string& headerTitle = "") {
         if (count == 0) {
             statusBanner = "[!] Please add a wallet first.";
             return -1;
         }
+        ConsoleUtils::clearScreen();
+        if (!headerTitle.empty()) {
+            printSectionBanner(headerTitle, ConsoleUtils::CYAN);
+        }
         DashboardView::renderDashboard(wallets, count);
-        int id = static_cast<int>(readNumber("Wallet ID: ", 1, 2147483647));
+        int id = static_cast<int>(readNumber("\nSelect Wallet ID: ", 1, 2147483647));
         if (findWalletIndexById(wallets, count, id) == -1) {
             statusBanner = "[!] Wallet ID not found.";
             return -1;
@@ -147,7 +158,11 @@ namespace {
         return id;
     }
 
-    int selectSource(MasterDataManager& data, bool isIncome, std::string& statusBanner) {
+    int selectSource(MasterDataManager& data, bool isIncome, std::string& statusBanner, const std::string& headerTitle = "") {
+        ConsoleUtils::clearScreen();
+        if (!headerTitle.empty()) {
+            printSectionBanner(headerTitle, isIncome ? ConsoleUtils::GREEN : ConsoleUtils::RED);
+        }
         if (isIncome) {
             data.displayIncomeSources();
         } else {
@@ -158,7 +173,7 @@ namespace {
                                     : "[!] Please add an expense category first.";
             return -1;
         }
-        int id = static_cast<int>(readNumber(isIncome ? "Source ID: " : "Category ID: ", 1, 2147483647));
+        int id = static_cast<int>(readNumber(isIncome ? "\nSelect Income Source ID: " : "\nSelect Expense Category ID: ", 1, 2147483647));
         bool exists = isIncome ? data.isIncomeSourceIdExists(id) : data.isExpenseCategoryExists(id);
         if (!exists) {
             statusBanner = "[!] Source/Category ID not found.";
@@ -194,34 +209,53 @@ namespace {
                     const ExpenseTransaction* expenses, int expenseCount,
                     const RecurringTransaction* recurring, int recurringCount,
                     std::string& statusBanner) {
+        using namespace ConsoleUtils;
+        clearScreen();
         DashboardView::renderDashboard(wallets, count);
-        int choice = static_cast<int>(readNumber("1. Add wallet\n2. Rename wallet\n3. Delete wallet\n0. Back\nChoice: ", 0, 3));
-        if (choice == 0) {
+
+        std::cout << "\n" << CYAN
+                  << "╭──────────────────────────────── WALLET ACTIONS ──────────────────────────────╮\n"
+                  << "│  " << BOLD << GREEN << "[1]" << RESET << " Add New Wallet                  " << CYAN
+                  << "│  " << RESET << BOLD << RED << "[3]" << RESET << " Delete Wallet                    " << CYAN << "│\n"
+                  << "│  " << BOLD << "[2]" << RESET << " Rename Wallet                   " << CYAN
+                  << "│  " << RESET << BOLD << YELLOW << "[0]" << RESET << " Back to Dashboard                " << CYAN << "│\n"
+                  << "╰──────────────────────────────────────┴───────────────────────────────────────╯\n" << RESET;
+
+        int choice = static_cast<int>(readNumber("Select an option (0-3): ", 0, 3));
+        if (choice == 0 || std::cin.eof()) {
             return;
         }
 
         if (choice == 1) {
             int suggested = suggestNextWalletId(wallets, count);
-            int id = static_cast<int>(readNumber("Wallet ID (suggested " + std::to_string(suggested) + "): ", 1, 2147483647));
+            int id = static_cast<int>(readNumber("\nWallet ID (suggested " + std::to_string(suggested) + "): ", 1, 2147483647));
             if (findWalletIndexById(wallets, count, id) != -1) {
                 statusBanner = "[!] Wallet ID already exists.";
                 return;
             }
             std::string name = readText("Wallet name: ");
-            long long balance = readNumber("Initial balance: ", 0, MAX_AMOUNT);
+            long long balance = readNumber("Initial balance (VND): ", 0, MAX_AMOUNT);
             if (std::cin.eof()) {
                 return;
             }
             addWallet(wallets, count, Wallet{id, name, balance});
             statusBanner = "[✓] Wallet \"" + name + "\" added.";
         } else if (choice == 2) {
-            int id = static_cast<int>(readNumber("Wallet ID: ", 1, 2147483647));
-            std::string name = readText("New name: ");
+            if (count == 0) {
+                statusBanner = "[!] No wallets available to rename.";
+                return;
+            }
+            int id = static_cast<int>(readNumber("\nWallet ID to rename: ", 1, 2147483647));
+            std::string name = readText("New wallet name: ");
             statusBanner = editWallet(wallets, count, id, name)
                 ? "[✓] Wallet renamed successfully."
                 : "[!] Wallet not found.";
         } else {
-            int id = static_cast<int>(readNumber("Wallet ID: ", 1, 2147483647));
+            if (count == 0) {
+                statusBanner = "[!] No wallets available to delete.";
+                return;
+            }
+            int id = static_cast<int>(readNumber("\nWallet ID to delete: ", 1, 2147483647));
             if (isWalletInUse(id, incomes, incomeCount, expenses, expenseCount, recurring, recurringCount)) {
                 statusBanner = "[!] Cannot delete wallet: referenced by existing transactions/schedules.";
                 return;
@@ -235,8 +269,19 @@ namespace {
     void incomeSourcesMenu(MasterDataManager& data,
                            const IncomeTransaction* incomes, int incomeCount,
                            const RecurringTransaction* recurring, int recurringCount) {
+        using namespace ConsoleUtils;
+        clearScreen();
         data.displayIncomeSources();
-        int choice = static_cast<int>(readNumber("1. Add source\n2. Rename source\n3. Delete source\n0. Back\nChoice: ", 0, 3));
+
+        std::cout << "\n" << CYAN
+                  << "╭─────────────────────────────────── ACTIONS ──────────────────────────────────╮\n"
+                  << "│  " << BOLD << GREEN << "[1]" << RESET << " Add Source                      " << CYAN
+                  << "│  " << RESET << BOLD << RED << "[3]" << RESET << " Delete Source                    " << CYAN << "│\n"
+                  << "│  " << BOLD << "[2]" << RESET << " Rename Source                   " << CYAN
+                  << "│  " << RESET << BOLD << YELLOW << "[0]" << RESET << " Back to Dashboard                " << CYAN << "│\n"
+                  << "╰──────────────────────────────────────┴───────────────────────────────────────╯\n" << RESET;
+
+        int choice = static_cast<int>(readNumber("Select an option (0-3): ", 0, 3));
         if (choice == 0 || std::cin.eof()) {
             return;
         }
@@ -248,25 +293,40 @@ namespace {
                 data.updateIncomeSource();
                 break;
             case 3: {
-                int id = static_cast<int>(readNumber("Enter Income Source ID to delete: ", 1, 2147483647));
+                if (data.incomeCount == 0) {
+                    std::cout << YELLOW << "[!] No income sources available to delete.\n" << RESET;
+                    break;
+                }
+                int id = static_cast<int>(readNumber("\nEnter Income Source ID to delete: ", 1, 2147483647));
                 if (isIncomeSourceInUse(id, incomes, incomeCount, recurring, recurringCount)) {
-                    std::cout << ConsoleUtils::RED << "Cannot delete source: it is referenced by existing income or recurring schedules.\n" << ConsoleUtils::RESET;
+                    std::cout << RED << "[!] Cannot delete source: referenced by existing income or recurring schedules.\n" << RESET;
                 } else {
                     std::cout << (data.deleteIncomeSource(id)
-                        ? std::string(ConsoleUtils::GREEN) + "Deleted Income Source Successfully!\n" + ConsoleUtils::RESET
-                        : std::string(ConsoleUtils::RED) + "ID not found!\n" + ConsoleUtils::RESET);
+                        ? std::string(GREEN) + "[✓] Deleted income source successfully.\n" + RESET
+                        : std::string(RED) + "[!] ID not found.\n" + RESET);
                 }
                 break;
             }
         }
-        ConsoleUtils::pauseScreen();
+        pauseScreen();
     }
 
     void expenseCategoriesMenu(MasterDataManager& data,
                                const ExpenseTransaction* expenses, int expenseCount,
                                const RecurringTransaction* recurring, int recurringCount) {
+        using namespace ConsoleUtils;
+        clearScreen();
         data.displayExpenseCategories();
-        int choice = static_cast<int>(readNumber("1. Add category\n2. Rename category\n3. Delete category\n0. Back\nChoice: ", 0, 3));
+
+        std::cout << "\n" << CYAN
+                  << "╭─────────────────────────────────── ACTIONS ──────────────────────────────────╮\n"
+                  << "│  " << BOLD << GREEN << "[1]" << RESET << " Add Category                    " << CYAN
+                  << "│  " << RESET << BOLD << RED << "[3]" << RESET << " Delete Category                  " << CYAN << "│\n"
+                  << "│  " << BOLD << "[2]" << RESET << " Rename Category                 " << CYAN
+                  << "│  " << RESET << BOLD << YELLOW << "[0]" << RESET << " Back to Dashboard                " << CYAN << "│\n"
+                  << "╰──────────────────────────────────────┴───────────────────────────────────────╯\n" << RESET;
+
+        int choice = static_cast<int>(readNumber("Select an option (0-3): ", 0, 3));
         if (choice == 0 || std::cin.eof()) {
             return;
         }
@@ -278,32 +338,45 @@ namespace {
                 data.updateExpenseCategory();
                 break;
             case 3: {
-                int id = static_cast<int>(readNumber("Enter Expense Category ID to delete: ", 1, 2147483647));
+                if (data.expenseCount == 0) {
+                    std::cout << YELLOW << "[!] No expense categories available to delete.\n" << RESET;
+                    break;
+                }
+                int id = static_cast<int>(readNumber("\nEnter Expense Category ID to delete: ", 1, 2147483647));
                 if (isExpenseCategoryInUse(id, expenses, expenseCount, recurring, recurringCount)) {
-                    std::cout << ConsoleUtils::RED << "Cannot delete category: it is referenced by existing expenses or recurring schedules.\n" << ConsoleUtils::RESET;
+                    std::cout << RED << "[!] Cannot delete category: referenced by existing expenses or recurring schedules.\n" << RESET;
                 } else {
                     std::cout << (data.deleteExpenseCategory(id)
-                        ? std::string(ConsoleUtils::GREEN) + "Deleted Expense Category Successfully!\n" + ConsoleUtils::RESET
-                        : std::string(ConsoleUtils::RED) + "ID not found!\n" + ConsoleUtils::RESET);
+                        ? std::string(GREEN) + "[✓] Deleted expense category successfully.\n" + RESET
+                        : std::string(RED) + "[!] ID not found.\n" + RESET);
                 }
                 break;
             }
         }
-        ConsoleUtils::pauseScreen();
+        pauseScreen();
     }
 
     void incomeMenu(MasterDataManager& data, Wallet* wallets, int walletCount,
                     IncomeTransaction*& list, int& count, int& capacity,
                     std::string& statusBanner) {
-        int walletId = selectWallet(wallets, walletCount, statusBanner);
+        using namespace ConsoleUtils;
+        int walletId = selectWallet(wallets, walletCount, statusBanner,
+                                    "  RECORD INCOME (+)  |  Step 1/3: Choose Destination Wallet");
         if (walletId == -1) {
             return;
         }
-        int sourceId = selectSource(data, true, statusBanner);
+        int sourceId = selectSource(data, true, statusBanner,
+                                    "  RECORD INCOME (+)  |  Step 2/3: Choose Income Source");
         if (sourceId == -1) {
             return;
         }
-        long long amount = readNumber("Amount: ", 1, MAX_AMOUNT);
+
+        clearScreen();
+        printSectionBanner("  RECORD INCOME (+)  |  Step 3/3: Enter Transaction Details", GREEN);
+        std::cout << DIM << "  Wallet : " << RESET << getWalletName(wallets, walletCount, walletId) << "\n"
+                  << DIM << "  Source : " << RESET << getSourceName(data, sourceId, true) << "\n\n";
+
+        long long amount = readNumber("Amount (VND): ", 1, MAX_AMOUNT);
         std::string today = currentDate();
         std::string dateText = readDate("Date (DD/MM/YYYY, Enter for " + today + "): ", false, true);
         std::string description = readText("Description (optional): ", true);
@@ -313,22 +386,31 @@ namespace {
         bool saved = recordIncome(list, count, capacity, dateText, sourceId,
                                   amount, walletId, description, wallets, walletCount);
         statusBanner = saved
-            ? "[✓] Income +" + ConsoleUtils::formatMoney(amount) + " recorded; wallet balance updated."
+            ? "[✓] Income +" + formatMoney(amount) + " recorded; wallet balance updated."
             : "[!] Cannot record income.";
     }
 
     void expenseMenu(MasterDataManager& data, Wallet* wallets, int walletCount,
                      ExpenseTransaction*& list, int& count, int& capacity,
                      std::string& statusBanner) {
-        int walletId = selectWallet(wallets, walletCount, statusBanner);
+        using namespace ConsoleUtils;
+        int walletId = selectWallet(wallets, walletCount, statusBanner,
+                                    "  RECORD EXPENSE (-)  |  Step 1/3: Choose Source Wallet");
         if (walletId == -1) {
             return;
         }
-        int categoryId = selectSource(data, false, statusBanner);
+        int categoryId = selectSource(data, false, statusBanner,
+                                      "  RECORD EXPENSE (-)  |  Step 2/3: Choose Expense Category");
         if (categoryId == -1) {
             return;
         }
-        long long amount = readNumber("Amount: ", 1, MAX_AMOUNT);
+
+        clearScreen();
+        printSectionBanner("  RECORD EXPENSE (-)  |  Step 3/3: Enter Transaction Details", RED);
+        std::cout << DIM << "  Wallet   : " << RESET << getWalletName(wallets, walletCount, walletId) << "\n"
+                  << DIM << "  Category : " << RESET << getSourceName(data, categoryId, false) << "\n\n";
+
+        long long amount = readNumber("Amount (VND): ", 1, MAX_AMOUNT);
         std::string today = currentDate();
         std::string dateText = readDate("Date (DD/MM/YYYY, Enter for " + today + "): ", false, true);
         std::string description = readText("Description (optional): ", true);
@@ -338,7 +420,7 @@ namespace {
         bool saved = recordExpense(list, count, capacity, dateText, categoryId,
                                    amount, walletId, description, wallets, walletCount);
         statusBanner = saved
-            ? "[✓] Expense -" + ConsoleUtils::formatMoney(amount) + " recorded; wallet balance updated."
+            ? "[✓] Expense -" + formatMoney(amount) + " recorded; wallet balance updated."
             : "[!] Cannot record expense. Check wallet balance.";
     }
 
@@ -348,69 +430,70 @@ namespace {
         using namespace ConsoleUtils;
         clearScreen();
 
-        // Bảng lịch sử thu nhập
-        std::cout << BOLD << GREEN << "╭────────────────────────────────────── INCOME HISTORY ───────────────────────────────────────╮\n" << RESET
-                  << DIM << "├──────┬────────────┬─────────────────┬────────────────┬───────────────────┬──────────────────┤\n"
-                  << "│ " << RESET << BOLD << "ID  " << RESET << DIM
-                  << " │ " << RESET << BOLD << "DATE      " << RESET << DIM
-                  << " │ " << RESET << BOLD << "SOURCE         " << RESET << DIM
-                  << " │ " << RESET << BOLD << "WALLET        " << RESET << DIM
-                  << " │ " << RESET << BOLD << "           AMOUNT" << RESET << DIM
-                  << " │ " << RESET << BOLD << "NOTE            " << RESET << DIM << " │\n"
-                  << "├──────┼────────────┼─────────────────┼────────────────┼───────────────────┼──────────────────┤\n" << RESET;
+        // Bảng lịch sử thu nhập (chuẩn 80 cột)
+        std::cout << CYAN << "╭──────────────────────────────────────────────────────────────────────────────╮\n"
+                  << "│ " << BOLD << GREEN << fitText("                         INCOME HISTORY (" + std::to_string(incomeCount) + " record(s))", 76) << RESET << CYAN << " │\n"
+                  << "├────┬────────────┬──────────────┬────────────┬──────────────────┬─────────────┤\n"
+                  << "│ " << RESET << BOLD << "ID" << RESET << CYAN
+                  << " │ " << RESET << BOLD << "DATE      " << RESET << CYAN
+                  << " │ " << RESET << BOLD << "SOURCE      " << RESET << CYAN
+                  << " │ " << RESET << BOLD << "WALLET    " << RESET << CYAN
+                  << " │ " << RESET << BOLD << "          AMOUNT" << RESET << CYAN
+                  << " │ " << RESET << BOLD << "NOTE       " << RESET << CYAN << " │\n"
+                  << "├────┼────────────┼──────────────┼────────────┼──────────────────┼─────────────┤\n" << RESET;
 
         if (incomeCount == 0) {
-            std::cout << DIM << "│ " << RESET << YELLOW
-                      << fitText("No income transactions recorded yet.", 91)
-                      << RESET << DIM << " │\n" << RESET;
+            std::cout << CYAN << "│ " << RESET << YELLOW
+                      << fitText("No income transactions recorded yet.", 76)
+                      << RESET << CYAN << " │\n" << RESET;
         } else {
             for (int i = 0; i < incomeCount; i++) {
                 const IncomeTransaction& t = incomes[i];
                 std::string amountText = "+" + formatMoney(t.amount);
                 std::string noteText = t.description.empty() ? "-" : t.description;
 
-                std::cout << DIM << "│ " << RESET << fitText(std::to_string(t.id), 4)
-                          << DIM << " │ " << RESET << fitText(t.date, 10)
-                          << DIM << " │ " << RESET << fitText(getSourceName(data, t.sourceId, true), 15)
-                          << DIM << " │ " << RESET << fitText(getWalletName(wallets, walletCount, t.walletId), 14)
-                          << DIM << " │ " << RESET << GREEN << fitText(amountText, 17, true) << RESET
-                          << DIM << " │ " << RESET << fitText(noteText, 16)
-                          << DIM << " │\n" << RESET;
+                std::cout << CYAN << "│ " << RESET << fitText(std::to_string(t.id), 2)
+                          << CYAN << " │ " << RESET << fitText(t.date, 10)
+                          << CYAN << " │ " << RESET << fitText(getSourceName(data, t.sourceId, true), 12)
+                          << CYAN << " │ " << RESET << fitText(getWalletName(wallets, walletCount, t.walletId), 10)
+                          << CYAN << " │ " << RESET << GREEN << fitText(amountText, 16, true) << RESET
+                          << CYAN << " │ " << RESET << fitText(noteText, 11)
+                          << CYAN << " │\n" << RESET;
             }
         }
-        std::cout << DIM << "╰──────┴────────────┴─────────────────┴────────────────┴───────────────────┴──────────────────╯\n\n" << RESET;
+        std::cout << CYAN << "╰────┴────────────┴──────────────┴────────────┴──────────────────┴─────────────╯\n\n" << RESET;
 
-        // Bảng lịch sử chi tiêu
-        std::cout << BOLD << RED << "╭────────────────────────────────────── EXPENSE HISTORY ──────────────────────────────────────╮\n" << RESET
-                  << DIM << "├──────┬────────────┬─────────────────┬────────────────┬───────────────────┬──────────────────┤\n"
-                  << "│ " << RESET << BOLD << "ID  " << RESET << DIM
-                  << " │ " << RESET << BOLD << "DATE      " << RESET << DIM
-                  << " │ " << RESET << BOLD << "CATEGORY       " << RESET << DIM
-                  << " │ " << RESET << BOLD << "WALLET        " << RESET << DIM
-                  << " │ " << RESET << BOLD << "           AMOUNT" << RESET << DIM
-                  << " │ " << RESET << BOLD << "NOTE            " << RESET << DIM << " │\n"
-                  << "├──────┼────────────┼─────────────────┼────────────────┼───────────────────┼──────────────────┤\n" << RESET;
+        std::cout << CYAN << "╭──────────────────────────────────────────────────────────────────────────────╮\n"
+                  << "│ " << BOLD << RED << fitText("                        EXPENSE HISTORY (" + std::to_string(expenseCount) + " record(s))", 76) << RESET << CYAN << " │\n"
+                  << "├────┬────────────┬──────────────┬────────────┬──────────────────┬─────────────┤\n"
+                  << "│ " << RESET << BOLD << "ID" << RESET << CYAN
+                  << " │ " << RESET << BOLD << "DATE      " << RESET << CYAN
+                  << " │ " << RESET << BOLD << "CATEGORY    " << RESET << CYAN
+                  << " │ " << RESET << BOLD << "WALLET    " << RESET << CYAN
+                  << " │ " << RESET << BOLD << "          AMOUNT" << RESET << CYAN
+                  << " │ " << RESET << BOLD << "NOTE       " << RESET << CYAN << " │\n"
+                  << "├────┼────────────┼──────────────┼────────────┼──────────────────┼─────────────┤\n" << RESET;
 
         if (expenseCount == 0) {
-            std::cout << DIM << "│ " << RESET << YELLOW
-                      << fitText("No expense transactions recorded yet.", 91)
-                      << RESET << DIM << " │\n" << RESET;
+            std::cout << CYAN << "│ " << RESET << YELLOW
+                      << fitText("No expense transactions recorded yet.", 76)
+                      << RESET << CYAN << " │\n" << RESET;
         } else {
             for (int i = 0; i < expenseCount; i++) {
                 const ExpenseTransaction& t = expenses[i];
                 std::string amountText = "-" + formatMoney(t.amount);
                 std::string noteText = t.description.empty() ? "-" : t.description;
 
-                std::cout << DIM << "│ " << RESET << fitText(std::to_string(t.id), 4)
-                          << DIM << " │ " << RESET << fitText(t.date, 10)
-                          << DIM << " │ " << RESET << fitText(getSourceName(data, t.categoryId, false), 15)
-                          << DIM << " │ " << RESET << fitText(getWalletName(wallets, walletCount, t.walletId), 14)
-                          << DIM << " │ " << RESET << RED << fitText(amountText, 17, true) << RESET
-                          << DIM << " │ " << RESET << fitText(noteText, 16)
-                          << DIM << " │\n" << RESET;
+                std::cout << CYAN << "│ " << RESET << fitText(std::to_string(t.id), 2)
+                          << CYAN << " │ " << RESET << fitText(t.date, 10)
+                          << CYAN << " │ " << RESET << fitText(getSourceName(data, t.categoryId, false), 12)
+                          << CYAN << " │ " << RESET << fitText(getWalletName(wallets, walletCount, t.walletId), 10)
+                          << CYAN << " │ " << RESET << RED << fitText(amountText, 16, true) << RESET
+                          << CYAN << " │ " << RESET << fitText(noteText, 11)
+                          << CYAN << " │\n" << RESET;
             }
         }
-        std::cout << DIM << "╰──────┴────────────┴─────────────────┴────────────────┴───────────────────┴──────────────────╯\n" << RESET;
+        std::cout << CYAN << "╰────┴────────────┴──────────────┴────────────┴──────────────────┴─────────────╯\n" << RESET;
 
         pauseScreen();
     }
@@ -419,21 +502,32 @@ namespace {
                         const IncomeTransaction* incomes, int incomeCount,
                         const ExpenseTransaction* expenses, int expenseCount,
                         std::string& statusBanner) {
-        int choice = static_cast<int>(readNumber(
-            "1. Date range overview\n2. Wallet/date range overview\n3. Annual overview\n"
-            "4. Annual income breakdown\n5. Annual expense breakdown\n0. Back\nChoice: ", 0, 5));
-        if (choice == 0) {
+        using namespace ConsoleUtils;
+        clearScreen();
+
+        std::cout << CYAN
+                  << "╭──────────────────────────── STATISTICS & REPORTS ────────────────────────────╮\n"
+                  << "│  " << BOLD << "[1]" << RESET << " Date Range Overview           " << CYAN
+                  << "│  " << RESET << BOLD << GREEN << "[4]" << RESET << " Annual Income Breakdown        " << CYAN << "│\n"
+                  << "│  " << BOLD << "[2]" << RESET << " Wallet Date Range Overview    " << CYAN
+                  << "│  " << RESET << BOLD << RED   << "[5]" << RESET << " Annual Expense Breakdown       " << CYAN << "│\n"
+                  << "│  " << BOLD << "[3]" << RESET << " Annual Overview               " << CYAN
+                  << "│  " << RESET << BOLD << YELLOW << "[0]" << RESET << " Back to Dashboard              " << CYAN << "│\n"
+                  << "╰────────────────────────────────────┴─────────────────────────────────────────╯\n" << RESET;
+
+        int choice = static_cast<int>(readNumber("Select an option (0-5): ", 0, 5));
+        if (choice == 0 || std::cin.eof()) {
             return;
         }
         if (choice <= 2) {
             int walletId = -1;
             if (choice == 2) {
-                walletId = selectWallet(wallets, walletCount, statusBanner);
+                walletId = selectWallet(wallets, walletCount, statusBanner, "  WALLET REPORT  |  Select Target Wallet");
                 if (walletId == -1) {
                     return;
                 }
             }
-            std::string start = readDate("Start date (DD/MM/YYYY): ");
+            std::string start = readDate("\nStart date (DD/MM/YYYY): ");
             std::string end = readDate("End date (DD/MM/YYYY): ");
             if (std::cin.eof()) {
                 return;
@@ -442,12 +536,14 @@ namespace {
                 timeOverview(incomes, incomeCount, expenses, expenseCount, start, end);
             } else {
                 Wallet* wallet = getWalletById(wallets, walletCount, walletId);
-                walletOverview(incomes, incomeCount, expenses, expenseCount, *wallet, start, end);
+                if (wallet != nullptr) {
+                    walletOverview(incomes, incomeCount, expenses, expenseCount, *wallet, start, end);
+                }
             }
         } else {
-            int count = static_cast<int>(readNumber("Number of years: ", 1, 9999));
+            int count = static_cast<int>(readNumber("\nNumber of years to inspect: ", 1, 9999));
             for (int i = 0; i < count; i++) {
-                int year = static_cast<int>(readNumber("Year: ", 1, 9999));
+                int year = static_cast<int>(readNumber("Year (YYYY): ", 1, 9999));
                 if (std::cin.eof()) {
                     return;
                 }
@@ -460,7 +556,7 @@ namespace {
                 }
             }
         }
-        ConsoleUtils::pauseScreen();
+        pauseScreen();
     }
 
     void recurringMenu(MasterDataManager& data, Wallet* wallets, int walletCount,
@@ -468,20 +564,40 @@ namespace {
                        ExpenseTransaction*& expenses, int& expenseCount, int& expenseCapacity,
                        RecurringTransaction*& list, int& count,
                        std::string& statusBanner) {
-        int choice = static_cast<int>(readNumber("1. Add schedule\n2. View schedules\n3. Check current cycle\n0. Back\nChoice: ", 0, 3));
+        using namespace ConsoleUtils;
+        clearScreen();
+
+        std::cout << CYAN
+                  << "╭───────────────────────────── RECURRING SCHEDULES ────────────────────────────╮\n"
+                  << "│  " << BOLD << GREEN << "[1]" << RESET << " Add Recurring Schedule        " << CYAN
+                  << "│  " << RESET << BOLD << "[3]" << RESET << " Process Due Cycles Now         " << CYAN << "│\n"
+                  << "│  " << BOLD << "[2]" << RESET << " View All Schedules (" << count << ")       " << CYAN
+                  << "│  " << RESET << BOLD << YELLOW << "[0]" << RESET << " Back to Dashboard              " << CYAN << "│\n"
+                  << "╰────────────────────────────────────┴─────────────────────────────────────────╯\n" << RESET;
+
+        int choice = static_cast<int>(readNumber("Select an option (0-3): ", 0, 3));
+        if (choice == 0 || std::cin.eof()) {
+            return;
+        }
+
         if (choice == 1) {
-            bool isIncome = readNumber("1. Income\n2. Expense\nType: ", 1, 2) == 1;
-            int walletId = selectWallet(wallets, walletCount, statusBanner);
+            bool isIncome = readNumber("\nSchedule Type (1 = Income, 2 = Expense): ", 1, 2) == 1;
+            int walletId = selectWallet(wallets, walletCount, statusBanner,
+                                        "  NEW RECURRING SCHEDULE  |  Step 1/3: Select Wallet");
             if (walletId == -1) {
                 return;
             }
-            int sourceId = selectSource(data, isIncome, statusBanner);
+            int sourceId = selectSource(data, isIncome, statusBanner,
+                                        "  NEW RECURRING SCHEDULE  |  Step 2/3: Select Source/Category");
             if (sourceId == -1) {
                 return;
             }
-            long long amount = readNumber("Amount: ", 1, MAX_AMOUNT);
+
+            clearScreen();
+            printSectionBanner("  NEW RECURRING SCHEDULE  |  Step 3/3: Schedule Parameters", CYAN);
+            long long amount = readNumber("Amount (VND): ", 1, MAX_AMOUNT);
             std::string start = readDate("Start date (DD/MM/YYYY): ");
-            std::string end = readDate("End date (blank for indefinite): ", true);
+            std::string end = readDate("End date (Enter for indefinite): ", true);
             date a{}, b{};
             if (!end.empty() && parsingDate(start, a) && parsingDate(end, b) && cmpDate(a, b) > 0) {
                 statusBanner = "[!] End date must not precede start date.";
@@ -499,23 +615,39 @@ namespace {
             delete[] list;
             list = next;
             count++;
-            statusBanner = "[✓] Schedule added. Use [8] -> [3] Check current cycle to process it.";
+            statusBanner = "[✓] Recurring schedule added. Use [8] -> [3] to process due cycles.";
         } else if (choice == 2) {
+            clearScreen();
+            std::cout << CYAN << "╭──────────────────────────────────────────────────────────────────────────────╮\n"
+                      << "│ " << BOLD << fitText("                        ACTIVE RECURRING SCHEDULES", 76) << RESET << CYAN << " │\n"
+                      << "├────┬─────────┬────────────┬──────────────┬──────────────────┬────────────────┤\n"
+                      << "│ " << RESET << BOLD << "# " << RESET << CYAN
+                      << " │ " << RESET << BOLD << "TYPE   " << RESET << CYAN
+                      << " │ " << RESET << BOLD << "WALLET    " << RESET << CYAN
+                      << " │ " << RESET << BOLD << "CATEGORY    " << RESET << CYAN
+                      << " │ " << RESET << BOLD << "          AMOUNT" << RESET << CYAN
+                      << " │ " << RESET << BOLD << "START DATE    " << RESET << CYAN << " │\n"
+                      << "├────┼─────────┼────────────┼──────────────┼──────────────────┼────────────────┤\n" << RESET;
+
             if (count == 0) {
-                std::cout << ConsoleUtils::YELLOW << "No recurring schedules.\n" << ConsoleUtils::RESET;
+                std::cout << CYAN << "│ " << RESET << YELLOW
+                          << fitText("No recurring schedules configured yet.", 76)
+                          << RESET << CYAN << " │\n" << RESET;
+            } else {
+                for (int i = 0; i < count; i++) {
+                    const RecurringTransaction& r = list[i];
+                    const char* typeColor = r.isIncome ? GREEN : RED;
+                    std::cout << CYAN << "│ " << RESET << fitText(std::to_string(i + 1), 2)
+                              << CYAN << " │ " << RESET << typeColor << fitText(r.isIncome ? "Income" : "Expense", 7) << RESET
+                              << CYAN << " │ " << RESET << fitText(getWalletName(wallets, walletCount, r.walletId), 10)
+                              << CYAN << " │ " << RESET << fitText(getSourceName(data, r.sourceOrCategoryId, r.isIncome), 12)
+                              << CYAN << " │ " << RESET << typeColor << fitText(formatMoney(r.amount), 16, true) << RESET
+                              << CYAN << " │ " << RESET << fitText(r.startDate, 14)
+                              << CYAN << " │\n" << RESET;
+                }
             }
-            for (int i = 0; i < count; i++) {
-                const RecurringTransaction& r = list[i];
-                const char* typeColor = r.isIncome ? ConsoleUtils::GREEN : ConsoleUtils::RED;
-                std::cout << i + 1 << " | " << typeColor << (r.isIncome ? "Income" : "Expense") << ConsoleUtils::RESET
-                          << " | " << getWalletName(wallets, walletCount, r.walletId)
-                          << " | " << getSourceName(data, r.sourceOrCategoryId, r.isIncome)
-                          << " | " << typeColor << ConsoleUtils::formatMoney(r.amount) << ConsoleUtils::RESET
-                          << " | " << r.startDate << " - "
-                          << (r.endDate.empty() ? "Indefinite" : r.endDate)
-                          << " | Last cycle: " << r.lastCreatedCycle << '\n';
-            }
-            ConsoleUtils::pauseScreen();
+            std::cout << CYAN << "╰────┴─────────┴────────────┴──────────────┴──────────────────┴────────────────╯\n" << RESET;
+            pauseScreen();
         } else if (choice == 3) {
             std::string today = currentDate();
             if (today.empty()) {
@@ -525,9 +657,9 @@ namespace {
             int added = processRecurringTransactions(list, count, today,
                 incomes, incomeCount, incomeCapacity, expenses, expenseCount, expenseCapacity,
                 wallets, walletCount);
-            std::cout << ConsoleUtils::CYAN << "Date: " << today << " | Transactions added: " << added << ConsoleUtils::RESET
-                      << "\nSchedules not due, already processed or unsuccessful were skipped.\n";
-            ConsoleUtils::pauseScreen();
+            std::cout << "\n" << GREEN << "[✓] Processed on " << today << " | New transactions added: " << added << RESET
+                      << "\n" << DIM << "Schedules not due, already processed, or lacking balance were skipped.\n" << RESET;
+            pauseScreen();
         }
     }
 }
@@ -558,12 +690,12 @@ void MenuSystem::runMainLoop(
 
         std::cout << "\n" << CYAN
                   << "╭────────────────────────────────── MAIN MENU ─────────────────────────────────╮\n"
-                  << "│  " << BOLD << "[1]" << RESET << " Manage Wallets                " << CYAN << "│  " << RESET << BOLD << GREEN << "[4]" << RESET << " Record Income (+)             " << CYAN << "│\n"
-                  << "│  " << BOLD << "[2]" << RESET << " Income Sources                " << CYAN << "│  " << RESET << BOLD << RED   << "[5]" << RESET << " Record Expense (-)            " << CYAN << "│\n"
-                  << "│  " << BOLD << "[3]" << RESET << " Expense Categories            " << CYAN << "│  " << RESET << BOLD << "[6]" << RESET << " Transaction History           " << CYAN << "│\n"
-                  << "│  " << BOLD << "[7]" << RESET << " Statistics & Charts           " << CYAN << "│  " << RESET << BOLD << "[8]" << RESET << " Recurring Schedules           " << CYAN << "│\n"
-                  << "│                                  " << CYAN << " │  " << RESET << BOLD << YELLOW << "[0]" << RESET << " Exit Application              " << CYAN << "│\n"
-                  << "╰──────────────────────────────────────────────────────────────────────────────╯\n" << RESET;
+                  << "│  " << BOLD << "[1]" << RESET << " Manage Wallets                " << CYAN << "│  " << RESET << BOLD << GREEN << "[4]" << RESET << " Record Income (+)                  " << CYAN << "│\n"
+                  << "│  " << BOLD << "[2]" << RESET << " Income Sources                " << CYAN << "│  " << RESET << BOLD << RED   << "[5]" << RESET << " Record Expense (-)                 " << CYAN << "│\n"
+                  << "│  " << BOLD << "[3]" << RESET << " Expense Categories            " << CYAN << "│  " << RESET << BOLD << "[6]" << RESET << " Transaction History                " << CYAN << "│\n"
+                  << "│  " << BOLD << "[7]" << RESET << " Statistics & Charts           " << CYAN << "│  " << RESET << BOLD << "[8]" << RESET << " Recurring Schedules                " << CYAN << "│\n"
+                  << "│                                  " << CYAN << "  │  " << RESET << BOLD << YELLOW << "[0]" << RESET << " Exit Application                   " << CYAN << "│\n"
+                  << "╰────────────────────────────────────┴─────────────────────────────────────────╯\n" << RESET;
 
         int choice = static_cast<int>(readNumber("Select an option (0-8): ", 0, 8));
         if (choice == 0 || std::cin.eof()) {
