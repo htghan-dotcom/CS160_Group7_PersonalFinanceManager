@@ -562,7 +562,7 @@ void MenuSystem::runMainLoop(
                   << "│  " << BOLD << "[2]" << RESET << " Income Sources                " << CYAN << "│  " << RESET << BOLD << RED   << "[5]" << RESET << " Record Expense (-)            " << CYAN << "│\n"
                   << "│  " << BOLD << "[3]" << RESET << " Expense Categories            " << CYAN << "│  " << RESET << BOLD << "[6]" << RESET << " Transaction History           " << CYAN << "│\n"
                   << "│  " << BOLD << "[7]" << RESET << " Statistics & Charts           " << CYAN << "│  " << RESET << BOLD << "[8]" << RESET << " Recurring Schedules           " << CYAN << "│\n"
-                  << "│                                  " << CYAN << "│  " << RESET << BOLD << YELLOW << "[0]" << RESET << " Exit Application              " << CYAN << "│\n"
+                  << "│                                  " << CYAN << " │  " << RESET << BOLD << YELLOW << "[0]" << RESET << " Exit Application              " << CYAN << "│\n"
                   << "╰──────────────────────────────────────────────────────────────────────────────╯\n" << RESET;
 
         int choice = static_cast<int>(readNumber("Select an option (0-8): ", 0, 8));
