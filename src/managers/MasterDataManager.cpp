@@ -1,5 +1,21 @@
 #include "managers/MasterDataManager.h"
 
+namespace {
+    std::string readNonEmptyLine(const std::string& prompt) {
+        std::string input;
+        do {
+            std::cout << prompt;
+            if (!std::getline(std::cin, input)) {
+                return "";
+            }
+            if (input.find_first_not_of(" \t\r") == std::string::npos) {
+                std::cout << "Name cannot be empty. Please try again.\n";
+            }
+        } while (input.find_first_not_of(" \t\r") == std::string::npos);
+        return input;
+    }
+}
+
 bool MasterDataManager::isIncomeSourceIdExists(int id){
     //Check if the new sourceID is in the database
     for (int i = 0; i < incomeCount; i++){
@@ -52,7 +68,10 @@ void MasterDataManager::addIncomeSource(){
 
         std::cout << "\nEnter New Income Source ID (A Positive Integer): ";
         int sourceID;
-        while (!(std::cin>>sourceID) || sourceID < 0){
+        while (!(std::cin>>sourceID) || sourceID <= 0){
+            if (std::cin.eof()) {
+            return;
+        }
             std::cin.clear();
             std::cin.ignore(10000,'\n');
             std::cout << "Invalid Value!. Re-enter New Income Source ID (A Positive Integer): ";
@@ -65,10 +84,10 @@ void MasterDataManager::addIncomeSource(){
         //Ask the user to enter the new Source Name
 
         std::cin.ignore(10000, '\n');
-        std::string name;
-        std::cout << "Enter New Income Source Name: ";
-        std::getline(std::cin, name);
-
+        std::string name = readNonEmptyLine("Enter New Income Source Name: ");
+        if (name.empty()) {
+            return;
+        }
         //Create new income source
 
         if (incomeCount == incomeCapacity){
@@ -88,7 +107,10 @@ void MasterDataManager::addExpenseCategory(){
 
     std::cout <<  "\nEnter New Expense Category ID (A Positive Integer): ";
     int categoryID;
-    while (!(std::cin >> categoryID) || categoryID < 0){
+    while (!(std::cin >> categoryID) || categoryID <= 0){
+        if (std::cin.eof()) {
+        return;
+        }
         std::cin.clear();
         std::cin.ignore(10000,'\n');
         std::cout << "Invalid Value!. Re-enter New Expense Category ID (A Positive Integer): ";
@@ -104,9 +126,10 @@ void MasterDataManager::addExpenseCategory(){
     // Ask the user to enter the new Category Name
     
     std::cin.ignore(10000,'\n');
-    std::string name;
-    std::cout << "Enter New Expense Category Name: ";
-    std::getline(std::cin, name);
+    std::string name = readNonEmptyLine("Enter New Expense Category Name: ");
+    if (name.empty()) {
+        return;
+    }
 
     //Create new Expense Category
 
@@ -168,16 +191,7 @@ void MasterDataManager::displayExpenseCategories() const{
     std::cout << "Total: " << expenseCount << " expense categories.\n";
 }
 
-void MasterDataManager::deleteIncomeSource(){
-    std::cout << "\nEnter Income Source ID to delete: ";
-    int id;
-    if (!(std::cin >> id)) {
-        std::cin.clear();
-        std::cin.ignore(10000, '\n');
-        std::cout << "Invalid ID format!\n";
-        return;
-    }
-
+bool MasterDataManager::deleteIncomeSource(int id){
     int foundIndex = -1;
     for (int i = 0; i < incomeCount; ++i) {
         if (incomeSources[i].sourceID == id) {
@@ -187,8 +201,7 @@ void MasterDataManager::deleteIncomeSource(){
     }
 
     if (foundIndex == -1) {
-        std::cout << "ID not found!\n";
-        return;
+        return false;
     }
 
     for (int i = foundIndex; i < incomeCount - 1; ++i) {
@@ -196,17 +209,10 @@ void MasterDataManager::deleteIncomeSource(){
     }
 
     incomeCount--;
-    std::cout << "Deleted Income Source Successfully!\n";
+    return true;
 }
 
-void MasterDataManager::deleteExpenseCategory() {
-    std::cout << "\nEnter Expense Category ID to delete: ";
-    int id;
-    while (!(std::cin >> id) || id < 0) {
-        std::cin.clear();
-        std::cin.ignore(10000, '\n');
-        std::cout << "Invalid Value!. Re-enter Expense Category ID: ";
-    }
+bool MasterDataManager::deleteExpenseCategory(int id) {
 
     int foundIndex = -1;
     for (int i = 0; i < expenseCount; ++i) {
@@ -217,8 +223,7 @@ void MasterDataManager::deleteExpenseCategory() {
     }
 
     if (foundIndex == -1) {
-        std::cout << "ID not found!\n";
-        return;
+        return false;
     }
 
     for (int i = foundIndex; i < expenseCount - 1; ++i) {
@@ -226,13 +231,16 @@ void MasterDataManager::deleteExpenseCategory() {
     }
 
     expenseCount--;
-    std::cout << "Deleted Expense Category Successfully!\n";
+    return true;
 }
 
 void MasterDataManager::updateIncomeSource() {
     std::cout << "\nEnter Income Source ID to update: ";
     int id;
-    while (!(std::cin >> id) || id < 0) {
+    while (!(std::cin >> id) || id <= 0) {
+        if(std::cin.eof()){
+            return;
+        }
         std::cin.clear();
         std::cin.ignore(10000, '\n');
         std::cout << "Invalid Value!. Re-enter Income Source ID: ";
@@ -241,8 +249,10 @@ void MasterDataManager::updateIncomeSource() {
     for (int i = 0; i < incomeCount; ++i) {
         if (incomeSources[i].sourceID == id) {
             std::cin.ignore(10000, '\n'); 
-            std::cout << "Enter New Income Source Name: ";
-            std::getline(std::cin, incomeSources[i].sourceName);
+            incomeSources[i].sourceName = readNonEmptyLine("Enter New Income Source Name: ");
+            if (incomeSources[i].sourceName.empty()) {
+                return;
+            }
             std::cout << "Updated Income Source Successfully!\n";
             return;
         }
@@ -254,7 +264,10 @@ void MasterDataManager::updateIncomeSource() {
 void MasterDataManager::updateExpenseCategory() {
     std::cout << "\nEnter Expense Category ID to update: ";
     int id;
-    while (!(std::cin >> id) || id < 0) {
+    while (!(std::cin >> id) || id <= 0) {
+        if(std::cin.eof()){
+            return;
+        }
         std::cin.clear();
         std::cin.ignore(10000, '\n');
         std::cout << "Invalid Value!. Re-enter Expense Category ID: ";
@@ -263,8 +276,10 @@ void MasterDataManager::updateExpenseCategory() {
     for (int i = 0; i < expenseCount; ++i) {
         if (expenseCategories[i].categoryID == id) {
             std::cin.ignore(10000, '\n');
-            std::cout << "Enter New Expense Category Name: ";
-            std::getline(std::cin, expenseCategories[i].categoryName);
+            expenseCategories[i].categoryName = readNonEmptyLine("Enter New Expense Category Name: ");
+            if (expenseCategories[i].categoryName.empty()) {
+                return;
+            }
             std::cout << "Updated Expense Category Successfully!\n";
             return;
         }

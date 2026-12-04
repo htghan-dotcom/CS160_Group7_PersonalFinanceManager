@@ -4,13 +4,13 @@
 #include <iomanip>
 
 void DashboardView::renderDashboard(const Wallet* wallets, int walletCount) {
-    long double totalBalance = getTotalBalance(wallets, walletCount);
+    long long totalBalance = getTotalBalance(wallets, walletCount);
 
     std::cout << "=====================================================================\n";
     std::cout << "                   PERSONAL FINANCE MANAGER - DASHBOARD              \n";
     std::cout << "=====================================================================\n";
     std::cout << " >> AGGREGATE TOTAL BALANCE: " 
-              << std::fixed << std::setprecision(0) << totalBalance << " VND\n";
+              << totalBalance << " VND\n";
     std::cout << "---------------------------------------------------------------------\n";
 
     std::cout << "+----------+----------------------------------+---------------------+\n";

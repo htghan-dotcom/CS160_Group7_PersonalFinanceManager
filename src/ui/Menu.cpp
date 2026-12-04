@@ -5,6 +5,57 @@
 #include <limits>
 
 namespace {
+    constexpr long long MAX_AMOUNT = 1000000000000000LL;
+    bool isWalletInUse(int walletId, 
+                        const IncomeTransaction* incomes, int incomeCount,
+                        const ExpenseTransaction* expenses, int expenseCount,
+                        const RecurringTransaction* recurring, int recurringCount) {
+        for(int i = 0; i < incomeCount; i++){
+            if(incomes[i].walletId == walletId){
+                return true;
+            }
+        }
+        for(int i = 0; i < expenseCount; i++){
+            if(expenses[i].walletId == walletId){
+                return true;
+            }
+        }
+        for(int i = 0; i < recurringCount; i++){
+            if(recurring[i].walletId == walletId){
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool isIncomeSourceInUse(int sourceId, const IncomeTransaction* incomes, int incomeCount, const RecurringTransaction* recurring, int recurringCount) {
+        for(int i = 0; i < incomeCount; i++){
+            if(incomes[i].sourceId == sourceId){
+                return true;
+            }
+        }
+        for(int i = 0; i < recurringCount; i++){
+            if(recurring[i].isIncome && recurring[i].sourceOrCategoryId == sourceId){
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool isExpenseCategoryInUse(int categoryId, const ExpenseTransaction* expenses, int expenseCount, const RecurringTransaction* recurring, int recurringCount) {
+        for(int i = 0; i < expenseCount; i++){
+            if(expenses[i].categoryId == categoryId){
+                return true;
+            }
+        }
+        for(int i = 0; i < recurringCount; i++){
+            if(!recurring[i].isIncome && recurring[i].sourceOrCategoryId == categoryId){
+                return true;
+            }
+        }
+        return false;
+    }
+
     long long readNumber(const std::string& prompt, long long minimum, long long maximum) {
         long long value;
         while(true){
@@ -117,7 +168,9 @@ namespace {
         return "Unknown";
     }
 
-    void walletMenu(Wallet*& wallets, int& count) {
+    void walletMenu(Wallet*& wallets, int& count, const IncomeTransaction* incomes, int incomeCount,
+                   const ExpenseTransaction* expenses, int expenseCount,
+                   const RecurringTransaction* recurring, int recurringCount) {
         DashboardView::renderDashboard(wallets, count);
         int choice = static_cast<int>(readNumber("1. Add wallet\n2. Rename wallet\n3. Delete wallet\n0. Back\nChoice: ", 0, 3));
         if(choice == 0){
@@ -130,11 +183,11 @@ namespace {
                 return;
             }
             std::string name = readText("Wallet name: ");
-            long long balance = readNumber("Initial balance: ", 0, std::numeric_limits<long long>::max());
+            long long balance = readNumber("Initial balance: ", 0, MAX_AMOUNT);
             if(std::cin.eof()){
                 return;
             }
-            addWallet(wallets, count, Wallet{id, name, static_cast<long double>(balance)});
+            addWallet(wallets, count, Wallet{id, name, static_cast<long long>(balance)});
             std::cout << "Wallet added.\n";
         }
         else if(choice == 2){
@@ -142,11 +195,16 @@ namespace {
             std::cout << (editWallet(wallets, count, id, name) ? "Wallet renamed.\n" : "Wallet not found.\n");
         }
         else{
+            if (isWalletInUse(id, incomes, incomeCount, expenses, expenseCount, recurring, recurringCount)){
+                std::cout << "Cannot delete wallet: it is referenced by existing transactions or recurring schedules.\n";
+                return;
+            }
             std::cout << (deleteWallet(wallets, count, id) ? "Wallet deleted.\n" : "Wallet not found.\n");
         }
     }
 
-    void incomeSourcesMenu(MasterDataManager& data) {
+    void incomeSourcesMenu(MasterDataManager& data, const IncomeTransaction* incomes, int incomeCount,
+                          const RecurringTransaction* recurring, int recurringCount) {
         data.displayIncomeSources();
         int choice = static_cast<int>(readNumber("1. Add source\n2. Rename source\n3. Delete source\n0. Back\nChoice: ", 0, 3));
         if(std::cin.eof()){
@@ -155,11 +213,19 @@ namespace {
         switch(choice){
             case 1: data.addIncomeSource(); break;
             case 2: data.updateIncomeSource(); break;
-            case 3: data.deleteIncomeSource(); break;
+            case 3: {int id = static_cast<int>(readNumber("Enter Income Source ID to delete: ", 1, 2147483647));
+            if (isIncomeSourceInUse(id, incomes, incomeCount, recurring, recurringCount)) {
+                std::cout << "Cannot delete source: it is referenced by existing income or recurring schedules.\n";
+            } else {
+                std::cout << (data.deleteIncomeSource(id) ? "Deleted Income Source Successfully!\n" : "ID not found!\n");
+            }
+            break;
+            }
         }
     }
 
-    void expenseCategoriesMenu(MasterDataManager& data) {
+    void expenseCategoriesMenu(MasterDataManager& data, const ExpenseTransaction* expenses, int expenseCount,
+                               const RecurringTransaction* recurring, int recurringCount) {
         data.displayExpenseCategories();
         int choice = static_cast<int>(readNumber("1. Add category\n2. Rename category\n3. Delete category\n0. Back\nChoice: ", 0, 3));
         if(std::cin.eof()){
@@ -168,7 +234,14 @@ namespace {
         switch(choice){
             case 1: data.addExpenseCategory(); break;
             case 2: data.updateExpenseCategory(); break;
-            case 3: data.deleteExpenseCategory(); break;
+            case 3: {int id = static_cast<int>(readNumber("Enter Expense Category ID to delete: ", 1, 2147483647));
+            if (isExpenseCategoryInUse(id, expenses, expenseCount, recurring, recurringCount)) {
+                std::cout << "Cannot delete category: it is referenced by existing expenses or recurring schedules.\n";
+            } else {
+                std::cout << (data.deleteExpenseCategory(id) ? "Deleted Expense Category Successfully!\n" : "ID not found!\n");
+            }
+            break;
+            }
         }
     }
 
@@ -182,7 +255,7 @@ namespace {
         if(sourceId == -1){
             return;
         }
-        long long amount = readNumber("Amount: ", 1, std::numeric_limits<long long>::max());
+        long long amount = readNumber("Amount: ", 1, MAX_AMOUNT);
         std::string dateText = readDate("Date (DD/MM/YYYY): ");
         std::string description = readText("Description (optional): ", true);
         if(std::cin.eof()){
@@ -203,7 +276,7 @@ namespace {
         if(categoryId == -1){
             return;
         }
-        long long amount = readNumber("Amount: ", 1, std::numeric_limits<long long>::max());
+        long long amount = readNumber("Amount: ", 1, MAX_AMOUNT);
         std::string dateText = readDate("Date (DD/MM/YYYY): ");
         std::string description = readText("Description (optional): ", true);
         if(std::cin.eof()){
@@ -304,7 +377,7 @@ namespace {
             if(sourceId == -1){
                 return;
             }
-            long long amount = readNumber("Amount: ", 1, std::numeric_limits<long long>::max());
+            long long amount = readNumber("Amount: ", 1, MAX_AMOUNT);
             std::string start = readDate("Start date (DD/MM/YYYY): ");
             std::string end = readDate("End date (blank for indefinite): ", true);
             date a{}, b{};
@@ -353,6 +426,8 @@ namespace {
                       << "\nSchedules not due, already processed or unsuccessful were skipped.\n";
         }
     }
+
+    
 }
 
 void MenuSystem::runMainLoop(
@@ -380,13 +455,13 @@ void MenuSystem::runMainLoop(
         }
         switch(choice){
             case 1:
-                walletMenu(wallets, walletCount);
+                walletMenu(wallets, walletCount, incomeList, incomeCount, expenseList, expenseCount, recurringList, recurringCount);
                 break;
             case 2:
-                incomeSourcesMenu(masterManager);
+                incomeSourcesMenu(masterManager, incomeList, incomeCount, recurringList, recurringCount);
                 break;
             case 3:
-                expenseCategoriesMenu(masterManager);
+                expenseCategoriesMenu(masterManager, expenseList, expenseCount, recurringList, recurringCount);
                 break;
             case 4:
                 incomeMenu(masterManager, wallets, walletCount, incomeList, incomeCount, incomeCapacity);

@@ -1,5 +1,4 @@
 #pragma once
-#include <vector>
 #include <string>
 #include <iostream>
 #include "../models/ExpenseCategory.h"
@@ -28,6 +27,8 @@ struct MasterDataManager{
         delete[] incomeSources;
         delete[] expenseCategories;
     }
+    MasterDataManager(const MasterDataManager&) = delete;
+    MasterDataManager& operator=(const MasterDataManager&) = delete;
 
     bool isIncomeSourceIdExists(int id);
     bool isExpenseCategoryExists(int id);
@@ -40,10 +41,9 @@ struct MasterDataManager{
     void addExpenseCategory();
     void displayIncomeSources() const;
     void displayExpenseCategories() const;
-    void deleteIncomeSource();
-    void deleteExpenseCategory();
+    bool deleteIncomeSource(int id);
+    bool deleteExpenseCategory(int id);
     void updateIncomeSource();
     void updateExpenseCategory();
-
 
 };

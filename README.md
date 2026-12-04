@@ -1,4 +1,4 @@
-# CS160 - Group07 - Personal Finnance Manager Project 
+# CS160 - Group07 - Personal Finance Manager Project 
 
 ## Build and Run Guide
 

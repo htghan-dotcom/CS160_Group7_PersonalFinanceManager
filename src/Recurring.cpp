@@ -1,4 +1,15 @@
 #include "Recurring.h"
+namespace {
+    std::string formatDate(const date& d) {
+        std::string dayStr = (d.day < 10 ? "0" : "") + std::to_string(d.day);
+        std::string monthStr = (d.month < 10 ? "0" : "") + std::to_string(d.month);
+        std::string yearStr = std::to_string(d.year);
+        if (yearStr.size() < 4) {
+            yearStr = std::string(4 - yearStr.size(), '0') + yearStr;
+        }
+        return dayStr + "/" + monthStr + "/" + yearStr;
+    }
+}
 
 bool recurringTransactionDue(
     const RecurringTransaction& recurring,
@@ -13,22 +24,33 @@ bool recurringTransactionDue(
         (!parsingDate(recurring.endDate, end) || !dateValid(end) || cmpDate(start, end) > 0)){
         return false;
     }
-
-    int cycle = today.year * 100 + today.month;
-    if(cmpDate(today, start) < 0 || cycle <= recurring.lastCreatedCycle){
+    int year = start.year;
+    int month = start.month;
+    if (recurring.lastCreatedCycle > 0) {
+        year = recurring.lastCreatedCycle / 100;
+        month = (recurring.lastCreatedCycle % 100) + 1;
+        if (month > 12) {
+            month = 1;
+            year++;
+        }
+    }
+    int currentCycle = today.year * 100 + today.month;
+    if(year * 100 + month > currentCycle){
         return false;
     }
 
-    date due{start.day, today.month, today.year};
+    date due{start.day, month, year};
     while (!dateValid(due)) {
         due.day--;
     }
-    if(cmpDate(today, due) < 0 ||
-        (!recurring.endDate.empty() && cmpDate(due, end) > 0)){
+    if (cmpDate(due, start) < 0 || cmpDate(today, due) < 0) {
+        return false;
+    }
+    if (!recurring.endDate.empty() && cmpDate(due, end) > 0) {
         return false;
     }
 
-    transactionDate = (due.day < 10 ? "0" : "") + std::to_string(due.day) + currentDate.substr(2);
+    transactionDate = formatDate(due);
     return true;
 }
 
@@ -48,25 +70,27 @@ int processRecurringTransactions(
     for (int i = 0; i < count; i++) {
         RecurringTransaction& recurring = list[i];
         std::string transactionDate;
-        if(!recurringTransactionDue(recurring, currentDate, transactionDate)){
-            continue;
-        }
+        while (recurringTransactionDue(recurring, currentDate, transactionDate)) {
+            bool created = false;
+            if (recurring.isIncome) {
+                created = recordIncome(incomeList, incomeCount, incomeCapacity,
+                    transactionDate, recurring.sourceOrCategoryId, recurring.amount,
+                    recurring.walletId, recurring.description,
+                    wallets, walletCount);
+            } else {
+                created = recordExpense(expenseList, expenseCount, expenseCapacity,
+                    transactionDate, recurring.sourceOrCategoryId, recurring.amount,
+                    recurring.walletId, recurring.description,
+                    wallets, walletCount);
+            }
 
-        bool created;
-        if(recurring.isIncome){
-            created = recordIncome(incomeList, incomeCount, incomeCapacity,
-                transactionDate, recurring.sourceOrCategoryId, recurring.amount,
-                recurring.walletId, recurring.description,
-                wallets, walletCount);
-        }
-        else{
-            created = recordExpense(expenseList, expenseCount, expenseCapacity,
-                transactionDate, recurring.sourceOrCategoryId, recurring.amount,
-                recurring.walletId, recurring.description,
-                wallets, walletCount);
-        }
-        if(created){
-            recurring.lastCreatedCycle = today.year * 100 + today.month;
+            if (!created) {
+                break;
+            }
+
+            date processedDate{};
+            parsingDate(transactionDate, processedDate);
+            recurring.lastCreatedCycle = processedDate.year * 100 + processedDate.month;
             added++;
         }
     }

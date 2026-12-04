@@ -17,7 +17,6 @@ bool dateStringValid(const std::string &dateStr) {
 
 bool parsingDate(const std::string &dateStr, date &d) {
     if (!dateStringValid(dateStr)) {
-        std::cout << "Invalid date format. Please use DD/MM/YYYY." << std::endl;
         return false;
     }
     d.day = (dateStr[0] - '0') * 10 + (dateStr[1] - '0');
