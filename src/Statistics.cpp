@@ -1,5 +1,7 @@
 #include "Statistics.h"
-
+#include "ConsoleUtils.h"
+#include <iostream>
+#include <iomanip>
 long long totalIncomeRange(
     const IncomeTransaction* incomeList,
     int incomeCount,
@@ -55,9 +57,10 @@ void annualIncomeBreakdown(
     int sourceCount,
     int year
 ) {
+    using namespace ConsoleUtils;
     if(year < 1 || year > 9999 || sourceCount < 0 || 
         (incomeList == nullptr && incomeCount != 0) || (incomeSources == nullptr && sourceCount != 0)){
-        std::cout << "Invalid annual income breakdown input.\n";
+        std::cout << RED << "Invalid annual income breakdown input.\n" << RESET;
         return;
     }
 
@@ -65,18 +68,28 @@ void annualIncomeBreakdown(
     yearText = std::string(4 - yearText.size(), '0') + yearText;
     std::string dateStart = "01/01/" + yearText;
     std::string dateEnd = "31/12/" + yearText;
+    long long grandTotal = totalIncomeRange(incomeList, incomeCount, dateStart, dateEnd, -1);
+    if(grandTotal == -1){
+        return;
+    }
+    std::cout << "\n" << BOLD << CYAN << "INCOME BREAKDOWN - YEAR " << year << RESET
+              << " (Total: " << GREEN << formatMoney(grandTotal) << RESET << ")\n";
+    std::cout << DIM << "──────────────────────────────────────────────────────────────────────────\n" << RESET;
 
-    std::cout << "Income breakdown for " << year << ":\n";
     for (int i = 0; i < sourceCount; i++) {
         long long total = totalIncomeRange(
             incomeList, incomeCount, dateStart, dateEnd,
             -1, incomeSources[i].sourceID
         );
-        if(total == -1){
-            return;
-        }
-        std::cout << incomeSources[i].sourceName << ": " << total << '\n';
+        if (total == -1) return;
+
+        double pct = (grandTotal > 0) ? (static_cast<double>(total) / grandTotal) * 100.0 : 0.0;
+        std::cout << fitText(incomeSources[i].sourceName, 22) << DIM << " │ " << RESET;
+        printBar(total, grandTotal, 20, GREEN);
+        std::cout << " " << std::right << std::setw(5) << std::fixed << std::setprecision(1) << pct << "%"
+                  << DIM << " │ " << RESET << GREEN << fitText(formatMoney(total), 18, true) << RESET << '\n';
     }
+    std::cout << DIM << "──────────────────────────────────────────────────────────────────────────\n" << RESET;
 }
 long long totalExpenseRange(
     const ExpenseTransaction* expenseList,
@@ -134,9 +147,10 @@ void annualExpenseBreakdown(
     int categoryCount,
     int year
 ) {
-    if(year < 1 || year > 9999 || categoryCount < 0 ||
-        (expenseList == nullptr && expenseCount != 0) || (expenseCategories == nullptr && categoryCount != 0)){
-        std::cout << "Invalid annual expense breakdown input.\n";
+    using namespace ConsoleUtils;
+    if (year < 1 || year > 9999 || categoryCount < 0 ||
+        (expenseList == nullptr && expenseCount != 0) || (expenseCategories == nullptr && categoryCount != 0)) {
+        std::cout << RED << "Invalid annual expense breakdown input.\n" << RESET;
         return;
     }
 
@@ -145,17 +159,27 @@ void annualExpenseBreakdown(
     std::string dateStart = "01/01/" + yearText;
     std::string dateEnd = "31/12/" + yearText;
 
-    std::cout << "Expense breakdown for " << year << ":\n";
+    long long grandTotal = totalExpenseRange(expenseList, expenseCount, dateStart, dateEnd);
+    if (grandTotal == -1) return;
+
+    std::cout << "\n" << BOLD << CYAN << "EXPENSE BREAKDOWN - YEAR " << year << RESET
+              << " (Total: " << RED << formatMoney(grandTotal) << RESET << ")\n";
+    std::cout << DIM << "──────────────────────────────────────────────────────────────────────────\n" << RESET;
+
     for (int i = 0; i < categoryCount; i++) {
         long long total = totalExpenseRange(
             expenseList, expenseCount, dateStart, dateEnd,
             -1, expenseCategories[i].categoryID
         );
-        if(total == -1){
-            return;
-        }
-        std::cout << expenseCategories[i].categoryName << ": " << total << '\n';
+        if (total == -1) return;
+
+        double pct = (grandTotal > 0) ? (static_cast<double>(total) / grandTotal) * 100.0 : 0.0;
+        std::cout << fitText(expenseCategories[i].categoryName, 22) << DIM << " │ " << RESET;
+        printBar(total, grandTotal, 20, RED);
+        std::cout << " " << std::right << std::setw(5) << std::fixed << std::setprecision(1) << pct << "%"
+                  << DIM << " │ " << RESET << RED << fitText(formatMoney(total), 18, true) << RESET << '\n';
     }
+    std::cout << DIM << "──────────────────────────────────────────────────────────────────────────\n" << RESET;
 }
 
 void timeOverview(
@@ -167,6 +191,7 @@ void timeOverview(
     const std::string& dateEnd,
     int walletId
 ) {
+    using namespace ConsoleUtils;
     long long income = totalIncomeRange(
         incomeList, incomeCount, dateStart, dateEnd, walletId
     );
@@ -179,12 +204,17 @@ void timeOverview(
     if(expense == -1){
         return;
     }
+    long long net = income - expense;
 
-    std::cout << "Period: " << dateStart << " - " << dateEnd << '\n';
-    std::cout << "Total income: " << income << '\n';
-    std::cout << "Total expense: " << expense << '\n';
-    std::cout << "Net balance: " << income - expense << '\n';
+    std::cout << "\n" << CYAN << "╭────────────────────────────────────────────────╮\n"
+              << "│ " << BOLD << fitText("Period: " + dateStart + " - " + dateEnd, 46) << RESET << CYAN << " │\n"
+              << "├────────────────────────────────────────────────┤\n"
+              << "│ " << RESET << "Total Income  : " << GREEN << fitText(formatMoney(income), 30, true) << RESET << CYAN << " │\n"
+              << "│ " << RESET << "Total Expense : " << RED   << fitText(formatMoney(expense), 30, true) << RESET << CYAN << " │\n"
+              << "│ " << RESET << "Net Balance   : " << (net >= 0 ? GREEN : RED) << BOLD << fitText(formatMoney(net), 30, true) << RESET << CYAN << " │\n"
+              << "╰────────────────────────────────────────────────╯\n" << RESET;
 }
+
 
 void annualOverview(
     const IncomeTransaction* incomeList,
