@@ -672,7 +672,7 @@ void MenuSystem::runMainLoop(
 ) {
     using namespace ConsoleUtils;
     std::string today = currentDate();
-    std::string statusBanner = "Session mode: data is kept until you exit.";
+    std::string statusBanner;
 
     if (!today.empty()) {
         int autoAdded = processRecurringTransactions(recurringList, recurringCount, today,
@@ -730,5 +730,5 @@ void MenuSystem::runMainLoop(
                 break;
         }
     }
-    std::cout << YELLOW << "\nExiting application. Session data cleared.\n" << RESET;
+    std::cout << YELLOW << "\nExiting application. Goodbye!\n" << RESET;
 }
