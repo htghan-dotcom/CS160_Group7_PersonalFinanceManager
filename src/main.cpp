@@ -1,6 +1,9 @@
 #include "../include/ui/Menu.h"
+#include "../include/ConsoleUtils.h"
 
 int main() {
+    ConsoleUtils::initConsole();
+
     MasterDataManager masterManager;
     Wallet* wallets = nullptr;
     int walletCount = 0;
