@@ -1,4 +1,6 @@
 #include "../include/ui/Menu.h"
+#include "FileStorage.h"
+#include <iostream>
 
 int main() {
     MasterDataManager masterManager;
@@ -11,10 +13,21 @@ int main() {
     RecurringTransaction* recurringList = nullptr;
     int recurringCount = 0;
 
+    loadAllData(masterManager, wallets, walletCount,
+        incomeList, incomeCount, incomeCapacity,
+        expenseList, expenseCount, expenseCapacity,
+        recurringList, recurringCount);
+
     MenuSystem::runMainLoop(masterManager, wallets, walletCount,
         incomeList, incomeCount, incomeCapacity,
         expenseList, expenseCount, expenseCapacity,
         recurringList, recurringCount);
+
+    if (!saveAllData(masterManager, wallets, walletCount,
+            incomeList, incomeCount, expenseList, expenseCount,
+            recurringList, recurringCount)) {
+        std::cerr << "Warning: Failed to save some data files.\n";
+    }
 
     freeWallets(wallets, walletCount);
     freeIncomeList(incomeList, incomeCount, incomeCapacity);

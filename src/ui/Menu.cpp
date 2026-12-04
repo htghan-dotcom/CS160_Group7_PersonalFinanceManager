@@ -367,7 +367,7 @@ void MenuSystem::runMainLoop(
             incomeList, incomeCount, incomeCapacity, expenseList, expenseCount, expenseCapacity,
             wallets, walletCount);
     }
-    std::cout << "Session mode: data is kept until you exit.\n";
+    // std::cout << "Session mode: data is kept until you exit.\n";
     while(!std::cin.eof()){
         DashboardView::renderDashboard(wallets, walletCount);
         std::cout << "\n--------------MAIN MENU--------------\n"
@@ -407,5 +407,5 @@ void MenuSystem::runMainLoop(
                 break;
         }
     }
-    std::cout << "Exiting application. Session data will be cleared.\n";
+    std::cout << "Exiting application. Goodbye!\n";
 }
