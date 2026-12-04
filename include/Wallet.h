@@ -4,7 +4,7 @@
 struct Wallet {
     int id;
     std::string name;
-    long double balance;
+    long long balance;
 };
 
 void addWallet(Wallet*& wallets, int& walletCount, const Wallet& newWallet);
@@ -15,5 +15,5 @@ void freeWallets(Wallet*& wallets, int& walletCount);
 // Searching and calculating functions
 int findWalletIndexById(const Wallet* wallets, int walletCount, const int& id);
 Wallet* getWalletById(Wallet* wallets, int walletCount, const int& id);
-bool updateWalletBalance(Wallet* wallets, int walletCount, const int& id, long double amountChange);
-long double getTotalBalance(const Wallet* wallets, int walletCount);
+bool updateWalletBalance(Wallet* wallets, int walletCount, const int& id, long long amountChange);
+long long getTotalBalance(const Wallet* wallets, int walletCount);

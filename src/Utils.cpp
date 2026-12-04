@@ -1,23 +1,31 @@
 #include "Utils.h"
 
-bool dateStringValid(const std::string &dateStr) {
-    if (dateStr.length() != 10 || dateStr[2] != '/' || dateStr[5] != '/') {
+bool dateNormalization(std::string &dateStr) {
+    for (char &c : dateStr) {
+        if (c == '/') c = ' ';
+    }
+
+    std::stringstream ss(dateStr);
+    std::string day, month, year;
+
+    if (!(ss >> day >> month >> year)) {
         return false;
     }
-    for (int i = 0; i < 10; i++) {
-        if (i == 2 || i == 5) {
-            continue;
-        }
-        if (dateStr[i] < '0' || dateStr[i] > '9') {
-            return false;
-        }
+
+    if (day.size() == 1) {
+        day = "0" + day;
     }
+    if (month.size() == 1) {
+        month = "0" + month;
+    }
+
+    dateStr =  day + "/" + month + "/" + year;
+
     return true;
 }
 
-bool parsingDate(const std::string &dateStr, date &d) {
-    if (!dateStringValid(dateStr)) {
-        std::cout << "Invalid date format. Please use DD/MM/YYYY." << std::endl;
+bool parsingDate(std::string &dateStr, date &d) {
+    if (!dateNormalization(dateStr)) {
         return false;
     }
     d.day = (dateStr[0] - '0') * 10 + (dateStr[1] - '0');
@@ -69,4 +77,19 @@ int cmpDate(const date &d1, const date &d2) {
         return d1.day < d2.day ? -1 : 1;
     }
     return 0;
+}
+
+std::string nameNormallization(std::string &name) {
+    std::stringstream ss(name);
+    std::string word, result;
+
+    while (ss >> word) {
+        if (!result.empty()) result += ' ';
+        for (char &c : word) {
+            if (c >= 'A' && c <= 'Z') c += 32;
+        }
+        result += word;
+    }
+
+    return result;
 }

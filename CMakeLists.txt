@@ -22,7 +22,7 @@ target_include_directories(app PRIVATE
 
 # Compiler-specific warning flags to ensure clean and robust code
 if(MSVC)
-    target_compile_options(app PRIVATE /W4 /permissive-)
+    target_compile_options(app PRIVATE /W4 /permissive- /utf-8)
 else()
-    target_compile_options(app PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(app PRIVATE -Wall -Wextra -Wpedantic -finput-charset=UTF-8 -fexec-charset=UTF-8)
 endif()

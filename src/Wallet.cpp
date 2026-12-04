@@ -76,7 +76,7 @@ Wallet* getWalletById(Wallet* wallets, int walletCount, const int& id) {
     return &wallets[idx];
 }
 
-bool updateWalletBalance(Wallet* wallets, int walletCount, const int& id, long double amountChange) {
+bool updateWalletBalance(Wallet* wallets, int walletCount, const int& id, long long amountChange) {
     int idx = findWalletIndexById(wallets, walletCount, id);
     if (idx == -1) {
         return false;
@@ -89,8 +89,8 @@ bool updateWalletBalance(Wallet* wallets, int walletCount, const int& id, long d
     return true;
 }
 
-long double getTotalBalance(const Wallet* wallets, int walletCount) {
-    long double total = 0.0;
+long long getTotalBalance(const Wallet* wallets, int walletCount) {
+    long long total = 0;
     for (int i = 0; i < walletCount; ++i) {
         total += wallets[i].balance;
     }
