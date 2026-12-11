@@ -85,7 +85,14 @@ std::string nameNormallization(std::string &name) {
 
     while (ss >> word) {
         if (!result.empty()) result += ' ';
+        if (word[0] >= 'a' && word[0] <= 'z') word[0] -= 32;
+        bool first = true;
         for (char &c : word) {
+            if (first){
+                first = false;
+                continue;
+            }
+            
             if (c >= 'A' && c <= 'Z') c += 32;
         }
         result += word;

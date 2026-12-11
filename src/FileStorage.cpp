@@ -1,4 +1,5 @@
 #include "FileStorage.h"
+#include "Utils.h"
 
 #include <cstddef>
 #include <fstream>
@@ -72,6 +73,7 @@ bool loadWallets(Wallet*& wallets, int& walletCount, const std::string& filePath
             delete[] temp;
             return false;
         }
+        temp[i].name = nameNormallization(temp[i].name);
         in.read(reinterpret_cast<char*>(&temp[i].balance), sizeof(temp[i].balance));
         if (!in.good()) {
             delete[] temp;
@@ -126,6 +128,7 @@ bool loadIncomeSources(IncomeSource*& sources, int& count, int& capacity, const 
             delete[] temp;
             return false;
         }
+        temp[i].sourceName = nameNormallization(temp[i].sourceName);
     }
 
     delete[] sources;
@@ -176,6 +179,7 @@ bool loadExpenseCategories(ExpenseCategory*& categories, int& count, int& capaci
             delete[] temp;
             return false;
         }
+        temp[i].categoryName = nameNormallization(temp[i].categoryName);
     }
 
     delete[] categories;
