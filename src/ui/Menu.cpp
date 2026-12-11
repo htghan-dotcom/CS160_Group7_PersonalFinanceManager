@@ -2,6 +2,7 @@
 #include "ui/DashboardView.h"
 #include "Statistics.h"
 #include "ConsoleUtils.h"
+#include "Utils.h"
 #include <ctime>
 #include <limits>
 
@@ -234,6 +235,11 @@ namespace {
                 return;
             }
             std::string name = readText("Wallet name: ");
+            name = nameNormallization(name);
+            if (name.empty()) {
+                statusBanner = "[!] Wallet name cannot be empty.";
+                return;
+            }
             long long balance = readNumber("Initial balance (VND): ", 0, MAX_AMOUNT);
             if (std::cin.eof()) {
                 return;
@@ -247,9 +253,10 @@ namespace {
             }
             int id = static_cast<int>(readNumber("\nWallet ID to rename: ", 1, 2147483647));
             std::string name = readText("New wallet name: ");
+            name = nameNormallization(name);
             statusBanner = editWallet(wallets, count, id, name)
                 ? "[✓] Wallet renamed successfully."
-                : "[!] Wallet not found.";
+                : "[!] Wallet not found or name cannot be empty.";
         } else {
             if (count == 0) {
                 statusBanner = "[!] No wallets available to delete.";

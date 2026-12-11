@@ -1,4 +1,5 @@
 #include "Wallet.h"
+#include "Utils.h"
 #include <iostream>
 #include <fstream>
 
@@ -11,7 +12,9 @@ void addWallet(Wallet*& wallets, int& walletCount, const Wallet& newWallet) {
     for (int i = 0; i < walletCount; ++i) {
         temp[i] = wallets[i];
     }
-    temp[walletCount] = newWallet;
+    Wallet normalizedWallet = newWallet;
+    normalizedWallet.name = nameNormallization(normalizedWallet.name);
+    temp[walletCount] = normalizedWallet;
 
     delete[] wallets;
     wallets = temp;
@@ -20,10 +23,12 @@ void addWallet(Wallet*& wallets, int& walletCount, const Wallet& newWallet) {
 
 bool editWallet(Wallet* wallets, int walletCount, const int& id, const std::string& newName) {
     int idx = findWalletIndexById(wallets, walletCount, id);
-    if (idx == -1 || newName.empty()) {
+    std::string normalizedName = newName;
+    normalizedName = nameNormallization(normalizedName);
+    if (idx == -1 || normalizedName.empty()) {
         return false;
     }
-    wallets[idx].name = newName;
+    wallets[idx].name = normalizedName;
     return true;
 }
 

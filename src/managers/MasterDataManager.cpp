@@ -1,5 +1,6 @@
 #include "managers/MasterDataManager.h"
 #include "ConsoleUtils.h"
+#include "Utils.h"
 #include <limits>
 
 namespace {
@@ -101,6 +102,7 @@ void MasterDataManager::addIncomeSource() {
 
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     std::string name = readNonEmptyLine(std::string(CYAN) + "Enter New Income Source Name: " + RESET);
+    name = nameNormallization(name);
     if (name.empty()) {
         return;
     }
@@ -135,6 +137,7 @@ void MasterDataManager::addExpenseCategory() {
 
     std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
     std::string name = readNonEmptyLine(std::string(CYAN) + "Enter New Expense Category Name: " + RESET);
+    name = nameNormallization(name);
     if (name.empty()) {
         return;
     }
@@ -265,6 +268,7 @@ void MasterDataManager::updateIncomeSource() {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             std::cout << DIM << "Current name: " << incomeSources[i].sourceName << "\n" << RESET;
             std::string newName = readNonEmptyLine(std::string(CYAN) + "Enter New Income Source Name: " + RESET);
+            newName = nameNormallization(newName);
             if (newName.empty()) {
                 return;
             }
@@ -301,6 +305,7 @@ void MasterDataManager::updateExpenseCategory() {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
             std::cout << DIM << "Current name: " << expenseCategories[i].categoryName << "\n" << RESET;
             std::string newName = readNonEmptyLine(std::string(CYAN) + "Enter New Expense Category Name: " + RESET);
+            newName = nameNormallization(newName);
             if (newName.empty()) {
                 return;
             }
