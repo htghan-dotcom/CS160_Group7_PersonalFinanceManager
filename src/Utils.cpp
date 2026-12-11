@@ -15,6 +15,7 @@ bool dateNormalization(std::string &dateStr) {
     if (day.size() == 1) {
         day = "0" + day;
     }
+    
     if (month.size() == 1) {
         month = "0" + month;
     }
@@ -92,7 +93,7 @@ std::string nameNormallization(std::string &name) {
                 first = false;
                 continue;
             }
-            
+
             if (c >= 'A' && c <= 'Z') c += 32;
         }
         result += word;
